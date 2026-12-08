@@ -59,7 +59,7 @@ value = 0.998
 unit = "-"
 status = "reported"
 source = "https://ntrs.nasa.gov/api/citations/20080018585/downloads/20080018585.pdf"
-note = "End-of-life multiplier on radiator_emissivity. NASA/TM-2008-215173 Table 4, AZ-93: 'Pre flight emittance 0.906', 'Post flight emittance 0.904' → 0.904 / 0.906 = 0.998. Those emittances are from the OPM column (237 days on Mir); the table gives none for the 3.956-year MISSE samples, which showed 'no measurable change in optical properties'. ICEF's '+40 % area after 5 years' (IEEE Spectrum, A. Cavalier, ABI Research) is not used: his own model, inputs unpublished"
+note = "End-of-life multiplier on radiator_emissivity. NASA/TM-2008-215173 Table 4, AZ-93: 'Pre flight emittance 0.906', 'Post flight emittance 0.904' → 0.904 / 0.906 = 0.998. Those emittances are from the OPM column (237 days on Mir); the table gives none for the 3.956-year MISSE samples, which showed 'no measurable change in optical properties'. ICEF's '+40 % area after 5 years' (IEEE Spectrum, A. Cavalier, ABI Research) is not used: his back-of-the-envelope model, no emissivity values given"
 
 [earth_view_factor]
 value = 0.25

@@ -1,7 +1,7 @@
 # orbital-thermal
 
 A thermal budget for an orbital AI data center satellite: SpaceX AI's Starmind, with a claimed 160 m² radiator panel.
-NVIDIA says the first satellite is "based on an optimized NVIDIA Vera Rubin NVL72 system"; its space
+NVIDIA says the first-generation Starmind satellite is "based on an optimized NVIDIA Vera Rubin NVL72 system"; its space
 version of that rack, Kyber Galaxy, is 72 Rubin GPUs + 36 Vera CPUs. No source says one rack is the
 whole payload, so 72 GPUs per satellite is assumed.
 
@@ -37,8 +37,8 @@ The panel is edge-on to the Sun, so α only touches the sunlight Earth reflects 
 measured emittance loss is 0.2 % (AZ-93 after 237 days on Mir; the ~4-year ISS samples showed
 "no measurable change"). ICEF's "+40 % area after 5 years" is not an input: it comes from an
 [IEEE Spectrum piece](https://spectrum.ieee.org/orbital-data-centers-heat) by an ABI Research
-analyst, whose own model has an emissivity loss that flight data doesn't show and whose inputs are
-unpublished. ICEF itself says the estimate is "based on studies of conventional spacecraft, not from SBDCs".
+analyst, whose back-of-the-envelope model has an emissivity loss that flight data doesn't show and gives
+no emissivity values. ICEF itself says the estimate is "based on studies of conventional spacecraft, not from SBDCs".
 End of life would cost much more if the faces saw direct sun (for example, while the satellite turns
 for a debris-avoidance manoeuvre), which is not modeled yet.
 
