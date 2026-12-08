@@ -105,12 +105,12 @@ note = "NVIDIA Rubin GPU, per GPU. NVIDIA's spec table gives it no SKU number; '
 [gpu_count]
 value = 72
 unit = "-"
-status = "claimed"
+status = "assumed"
 source = [
   "https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents",
   "https://investor.nvidia.com/news/press-release-details/2026/SpaceXAI-Adopts-NVIDIA-Vera-CPU-to-Accelerate-Agentic-AI-at-Massive-Scale/",
 ]
-note = "NVIDIA dev blog, 1 Dec 2026: Kyber Galaxy (space version) combines 72 Rubin GPUs + 36 Vera CPUs. NVIDIA press release, 24 Aug 2026: planned first-gen Starmind satellite based on an optimized Vera Rubin NVL72"
+note = "NVIDIA dev blog, 1 Dec 2026: Kyber Galaxy (space version) combines 72 Rubin GPUs + 36 Vera CPUs. NVIDIA press release, 24 Aug 2026: planned first-gen Starmind satellite based on an optimized Vera Rubin NVL72. No source says one rack is the whole payload, so 72 per satellite is assumed"
 
 [non_gpu_overhead]
 value = 61400
@@ -194,7 +194,7 @@ value = { min = 0.05, max = 0.15 }
 unit = "-"
 status = "assumed"
 source = "placeholder: saddle width / heat-pipe pitch (e.g. 2-4 cm saddles at 0.25 m pitch), not sourced"
-note = "joint contact area = this fraction x panel area"
+note = "joint contact area = this fraction x panel area. Iwata et al. 2021 (https://doi.org/10.2514/1.A35030): 8 mm channel bar at 90 mm pitch, about 0.089, inside this range. Not used as the nominal yet; the bar width may be wider than the bonded contact, and it is one deployable radiator design, not AI1"
 
 [panel_fin_efficiency]
 value = { min = 0.75, max = 0.9, nominal = 0.9 }
