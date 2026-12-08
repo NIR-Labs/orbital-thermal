@@ -1,7 +1,9 @@
 # orbital-thermal
 
-A thermal budget for an orbital AI data center satellite: SpaceX AI's Starmind, built on NVIDIA's
-Kyber Galaxy (72 Rubin GPUs + 36 Vera CPUs), with a claimed 160 m² radiator panel.
+A thermal budget for an orbital AI data center satellite: SpaceX AI's Starmind, with a claimed 160 m² radiator panel.
+NVIDIA says the first satellite is "based on an optimized NVIDIA Vera Rubin NVL72 system"; its space
+version of that rack, Kyber Galaxy, is 72 Rubin GPUs + 36 Vera CPUs. No source says one rack is the
+whole payload, so 72 GPUs per satellite is assumed.
 
 The question: **how much power can each GPU draw before the chip runs past its temperature limit,
 given that the heat has to get from the die all the way to space through that one panel?**
@@ -118,7 +120,7 @@ Every number lives in `inputs.toml`, one table per input:
 |---|---|---|
 | **Load** | | |
 | `thermal_design_power` | 175 (average) / 210 / 250 kW | claimed |
-| `gpu_count` | 72 | claimed |
+| `gpu_count` | 72 (one NVL72 rack per satellite) | assumed |
 | `gpu_tdp` | 2,300 W per Rubin GPU | reported |
 | `non_gpu_overhead` | 61.4 kW (Lenovo NVL72: 227 kW − 72 × 2,300 W) | claimed |
 | **Chip limits** | | |
