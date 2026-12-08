@@ -32,8 +32,9 @@ of it, nominal about half.
 | dry bolted joint | 761 W | 759 W | 746 W | 447 W |
 
 The panel is edge-on to the Sun, so α only touches the sunlight Earth reflects onto it, and the
-measured emittance loss is 0.2 %. ICEF's "+40 % area after 5 years" is not an input: it comes from
-an [IEEE Spectrum piece](https://spectrum.ieee.org/orbital-data-centers-heat) by an ABI Research
+measured emittance loss is 0.2 % (AZ-93 after 237 days on Mir; the ~4-year ISS samples showed
+"no measurable change"). ICEF's "+40 % area after 5 years" is not an input: it comes from an
+[IEEE Spectrum piece](https://spectrum.ieee.org/orbital-data-centers-heat) by an ABI Research
 analyst, whose own model has an emissivity loss that flight data doesn't show and whose inputs are
 unpublished. ICEF itself says the estimate is "based on studies of conventional spacecraft, not from SBDCs".
 End of life would cost much more if the faces saw direct sun (for example, while the satellite turns
@@ -129,7 +130,7 @@ Every number lives in `inputs.toml`, one table per input:
 | `radiator_emissivity` | 0.85 (low end of ICEF's 0.85–0.90) | reported |
 | `solar_absorptivity` | 0.15 (ICEF range 0.1–0.2) | reported |
 | `solar_absorptivity_eol_delta` | +0.003 (AZ-93, ~4 years on ISS) – +0.07 (Z-93P, silicone-contaminated) | reported |
-| `radiator_emissivity_eol_factor` | 0.998 (AZ-93: 0.906 → 0.904) | reported |
+| `radiator_emissivity_eol_factor` | 0.998 (AZ-93 after 237 days on Mir: 0.906 → 0.904; no emittance given for the ~4-year ISS samples) | reported |
 | `earth_view_factor` | 0.25 (rounded; Howell B-42 at 565–585 km gives 0.252–0.255) | reported |
 | `earth_ir_flux` | 240 W/m² (NASA CERES) | reported |
 | `solar_constant` | 1,361 W/m² (NASA Earth fact sheet) | reported |
