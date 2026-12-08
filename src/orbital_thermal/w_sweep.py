@@ -41,7 +41,8 @@ def plot(inp, cases, res):
     color, dry_color = SERIES[0], SERIES[1]
     loads = inp["thermal_design_power"]
     w_loads = [system.gpu_power(inp, l) for l in loads]
-    w = np.linspace(0.25 * inp["gpu_tdp"], 1.05 * max(w_loads), 400)
+    lowest = min(x for r in res.values() for x in r.values())
+    w = np.linspace(0.85 * lowest, 1.05 * max(w_loads + [inp["gpu_tdp"]]), 400)
     temps = {c: chip_at(inp, w, v) for c, v in cases.items()}
     t_max, t_ref, area = inp["max_chip_temperature"], inp["reference_chip_temperature"], inp["radiator_area"]
 
@@ -57,7 +58,8 @@ def plot(inp, cases, res):
 
     for t, ls in ((t_max, "--"), (t_ref, ":")):
         ax.axhline(t, color=INK_2, linewidth=1, linestyle=ls)
-        ax.annotate(f"chip {t:g} °C", (w[0], t), xytext=(4, 3), textcoords="offset points", color=INK_2, fontsize=9)
+        ax.annotate(f"chip {t:g} °C", (w[-1], t), xytext=(-4, 3), textcoords="offset points",
+                    ha="right", color=INK_2, fontsize=9)
         for c in res:
             x = res[c][t]
             if not w[0] <= x <= w[-1]:
@@ -71,6 +73,7 @@ def plot(inp, cases, res):
 
     for wl in w_loads:
         ax.axvline(wl, color=AXIS, linewidth=1)
+    ax.axvline(inp["gpu_tdp"], color=INK_2, linewidth=1, linestyle="-.")
     ax.annotate(f"Rubin {inp['gpu_tdp']:,.0f} W", (inp["gpu_tdp"], 0), xycoords=("data", "axes fraction"),
                 xytext=(-4, 6), textcoords="offset points", ha="right", color=INK_2, fontsize=9)
     top = ax.secondary_xaxis("top", functions=(lambda x: system.total_load(inp, x) / 1e3,

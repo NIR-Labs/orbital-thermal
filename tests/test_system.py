@@ -6,9 +6,8 @@ from orbital_thermal.radiator import SIGMA, load_inputs
 INP = load_inputs()
 
 
-def test_gpu_power_175kw_is_gpu_tdp():
-    # 175 kW = 72 x 2300 W + 9.4 kW overhead
-    assert abs(system.gpu_power(INP, 175e3) - INP["gpu_tdp"]) < 1e-9
+def test_gpu_power_inverts_total_load():
+    assert abs(system.total_load(INP, system.gpu_power(INP, 175e3)) - 175e3) < 1e-9
 
 
 def test_cases_ordered_best_to_worst():

@@ -1,106 +1,146 @@
 # orbital-thermal
 
-Thermal budget for an orbiting spacecraft. The first scope is the **radiator** only: how much heat it can reject.
+A thermal budget for an orbital AI data center satellite: SpaceX AI's Starmind, built on NVIDIA's
+Kyber Galaxy (72 Rubin GPUs + 36 Vera CPUs), with a claimed 160 m² radiator panel.
 
-## Layout
+The question: **how much power can each GPU draw before the chip runs past its temperature limit,
+given that the heat has to get from the die all the way to space through that one panel?**
 
-```
-inputs.toml              all model inputs, one table per quantity
-src/orbital_thermal/     the model (radiator.py, chain.py, system.py, w_sweep.py, tim2_sweep.py, plot_style.py)
-tests/                   pytest tests
-outputs/                 generated results and plots (git-ignored)
-```
+## Headline result
 
-## Inputs
+Max power per GPU with the 160 m² panel, from the current `inputs.toml`
+(`python -m orbital_thermal.w_sweep`):
 
-Each entry in `inputs.toml` is a table with these fields:
+| case | chip ≤ 95 °C | chip ≤ 85 °C |
+|---|---|---|
+| best | 2,092 W | 1,829 W |
+| nominal | 1,194 W | 1,062 W |
+| near-worst | 783 W | 692 W |
+| worst | 630 W | 555 W |
+| dry bolted joint | 839 W | 737 W |
 
-| field    | meaning |
-|----------|---------|
-| `value`  | number                                                  |
-| `unit`   | unit string, e.g. `"m2"`, `"K"`, `"W"`                  |
-| `status` | `claimed` (vendor / operator number, not independently verified), `reported` (third-party analysis) or `assumed` |
-| `source` | URL or note backing the value                           |
+A Rubin GPU is 2,300 W. No case runs it at full power within 95 °C: the best case reaches 91 %
+of it, nominal about half.
 
-Current inputs:
-
-| input           | value  | status    |
-|-----------------|--------|-----------|
-| `radiator_area`       | 160 m² (panel) | claimed |
-| `radiator_sides`      | 2              | reported  |
-| `radiator_emissivity` | 0.85           | assumed   |
-| `thermal_design_power` | 175 (average) / 210 / 250 kW (Starmind load cases) | claimed |
-| `gpu_count` | 72 Rubin GPUs (Kyber Galaxy) | claimed |
-| `gpu_tdp` | 2300 W per Rubin GPU | reported |
-| `non_gpu_overhead` | 9.4 kW (CPUs + switches: 175 kW average − 72 × 2300 W) | assumed |
-| `max_chip_temperature` | 95 °C (Frore, not an NVIDIA spec) | assumed |
-| `reference_chip_temperature` | 85 °C (ICEF: HPC chips run near 85–95 °C) | reported |
-| `dry_bolted_joint_conductance` | 250 W/m²K loop → panel (NASA guidebook) | reported |
-| `coolant_inlet_temperature` | 45 °C (ground rack, not used yet) | claimed |
-| `solar_absorptivity` | 0.15 (ICEF range 0.1–0.2) | reported |
-| `earth_view_factor` | 0.25 | assumed |
-| `earth_ir_flux` | 240 W/m² | reported |
-| `solar_constant` | 1361 W/m² | reported |
-| `earth_albedo` | 0.30 | reported |
-
-`radiator_area` is the panel area. The radiating surface is `radiator_area × radiator_sides` = 320 m².
-
-## Radiator model
-
-Absorbed flux per m² of radiating surface, and the radiator balance:
-
-```
-q_in = ε · 240 · F + α · 1361 · 0.30 · F          [W/m²]
-Q + q_in · A · N = ε · σ · A · N · T_rad⁴
-```
-
-- `240` (`earth_ir_flux`): Earth's IR, W/m²
-- `1361 · 0.30` (`solar_constant` · `earth_albedo`): sunlight reflected off Earth, W/m²
-- `F` (`earth_view_factor`): how much of each face's view is Earth (0 to 1)
-- `α` (`solar_absorptivity`): how much sunlight the coating absorbs
-
-ICEF's cooling chapter ([SBDC Roadmap Ch1.3](https://icef.go.jp/wp-content/themes/icef_new/pdf/roadmap/2026/ICEF%20SBDC%20Roadmap%20Ch1.3%20Cooling%20Nov%202026.pdf)) assumes the radiator runs a fixed 8 K below the chip. This model doesn't use a fixed margin: `system.py` works out the chip -> panel drop from the chain (TIMs, cold plate, coolant loop, joint, fin efficiency). On its own, `radiator.py` checks `T_rad` against `max_chip_temperature` itself, an optimistic bound with zero chain drop.
-
-Not modeled yet: sink temperature above deep space, and direct sunlight on the faces (zero for a knife-edge panel kept edge-on to the Sun).
-
-## Setup
+## Quick start
 
 ```sh
 python -m venv .venv
 .venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m orbital_thermal.w_sweep     # headline table + outputs/w_per_gpu_sweep.png
+.venv/bin/python -m pytest
 ```
 
-## Usage
+Run scripts from the repo root: they read `inputs.toml` and write to `outputs/`.
+Each script stops with a message naming any input it needs that is missing.
 
-**Headline:** max power per GPU that still holds the chip at 95 °C (and at 85 °C) with the claimed 160 m² panel. Sweeps W per GPU with `load = gpu_count × W + non_gpu_overhead`, full chip -> space stack, band from every swept input at its best end to every one at its worst end, nominal and near-worst lines, and the dry bolted joint case. Prints the max W per case and writes `outputs/w_per_gpu_sweep.png`:
+## Scripts
 
-```sh
-.venv/bin/python -m orbital_thermal.w_sweep
+| script | what it does |
+|---|---|
+| `w_sweep` | **Headline.** Sweeps power per GPU and solves the max W per GPU at 95 °C and 85 °C for every case. Writes `outputs/w_per_gpu_sweep.png`. |
+| `system` | Full chip → space temperature stack for every case at each Starmind load case (175 / 210 / 250 kW), plus the panel area needed to hold the chip at 95 °C. |
+| `tim2_sweep` | Sweeps TIM2 resistance over its range, per load case: chip temperature with the 160 m² panel, and the panel area needed. Writes `outputs/tim2_sweep.png`. |
+| `chain` | Chip → coolant drop for one GPU at 2,300 W, stage by stage, with every chain input at its best end and then its worst end. |
+| `radiator` | Radiator alone, checked against the chip max (an optimistic bound with zero chain drop), plus the breakeven Earth view factor. |
+
+Run each one as `.venv/bin/python -m orbital_thermal.<script>`.
+
+## Model
+
+**Load.** The radiator load and the GPU power are tied:
+`Q = gpu_count × W_per_GPU + non_gpu_overhead` (72 × W + 52.3 kW for everything that isn't a GPU:
+the liquid-cooled share of Lenovo's ground NVL72 rack, without the 4 % that goes to air). The
+175 / 210 / 250 kW load cases are 1,704 / 2,190 / 2,746 W per GPU; 72 Rubins at their full
+2,300 W make 217.9 kW.
+
+**Stack**, from space up to the chip:
+
+```
+panel root     Q + q_in·A·N = η·ε·σ·A·N·T_root⁴          radiator balance, fin efficiency η
+coolant mean   T_root + Q / (h_joint · f_contact · A)     loop → panel joint
+coolant in     coolant mean − ΔT_loop / 2                 radiator outlet = cold plate inlet
+chip           coolant in + TIM1 + TIM2 + cold plate      per GPU, at W_per_GPU
+
+q_in = ε · earth_ir · F + α · solar · albedo · F          absorbed Earth IR + albedo, W/m²
 ```
 
-Radiator only:
+`A` is the panel area and `N = 2` faces, so 160 m² of panel radiates from 320 m². Cold plates sit
+on every compute and NVLink Switch blade, in parallel, and all see the coldest coolant; the panel
+sees the loop mean.
 
-```sh
-.venv/bin/python -m orbital_thermal.radiator
+**Cases.** Each swept input in `inputs.toml` is a `{min, max}` range, some with a `nominal`:
+
+- **best / worst**: every swept input at its good or bad end
+- **nominal**: the given nominal, or the midpoint where there is none
+- **near-worst**: every swept input 75 % of the way from best to worst (`near_worst_fraction`)
+- **dry bolted joint**: loop → panel joint at 250 W/m²K (NASA guidebook) instead of the heat-pipe saddle contact, the rest nominal
+
+ICEF's cooling chapter assumes the radiator runs a fixed 8 K below the chip. This model works out
+that drop from the chain instead.
+
+**Not modeled yet:** a sink temperature above deep space, direct sunlight on the faces (zero for a
+panel kept edge-on to the Sun, which NVIDIA says is how customers generally fly them), and
+eclipse or cold cases.
+
+## Inputs
+
+Every number lives in `inputs.toml`, one table per input:
+
+| field | meaning |
+|---|---|
+| `value` | number, `{min, max[, nominal]}` range, or list of load cases |
+| `unit` | unit string, e.g. `"m2"`, `"degC"`, `"W/m2-K"` |
+| `status` | `claimed` (vendor or operator number, not independently checked), `reported` (third-party source) or `assumed` (estimate) |
+| `source` | URL or named report backing the value |
+| `note` | optional context |
+
+| input | value | status |
+|---|---|---|
+| **Load** | | |
+| `thermal_design_power` | 175 (average) / 210 / 250 kW | claimed |
+| `gpu_count` | 72 | claimed |
+| `gpu_tdp` | 2,300 W per Rubin GPU | reported |
+| `non_gpu_overhead` | 52.3 kW (Lenovo NVL72: 227 kW × 96 % to liquid − 72 × 2,300 W) | claimed |
+| **Chip limits** | | |
+| `max_chip_temperature` | 95 °C (Frore; NVIDIA publishes none) | assumed |
+| `reference_chip_temperature` | 85 °C (ICEF: HPC chips run near 85–95 °C) | reported |
+| **Radiator and environment** | | |
+| `radiator_area` | 160 m² panel | claimed |
+| `radiator_sides` | 2 (ICEF: knife-edge, both faces radiate) | reported |
+| `radiator_emissivity` | 0.85 (low end of ICEF's 0.85–0.90) | reported |
+| `solar_absorptivity` | 0.15 (ICEF range 0.1–0.2) | reported |
+| `earth_view_factor` | 0.25 (rounded; Howell B-42 at 565–585 km gives 0.252–0.255) | reported |
+| `earth_ir_flux` | 240 W/m² (NASA CERES) | reported |
+| `solar_constant` | 1,361 W/m² (NASA Earth fact sheet) | reported |
+| `earth_albedo` | 0.30 (rounded from 0.294) | reported |
+| **Chip → coolant, per GPU** | | |
+| `die_area` | 1,456 mm² | reported |
+| `tim1_resistance` | 2–15 mm²·K/W (Arieca EXT) | claimed |
+| `lid_contact_area` | 50 cm² | assumed |
+| `tim2_resistance` | 0.04 (PTM7950) – 1.84 (CV-2946) K·cm²/W | claimed |
+| `cold_plate_resistance` | 0.006–0.035 K/W, nominal 0.013 (tested) | claimed |
+| **Coolant → space** | | |
+| `coolant_loop_temperature_rise` | 7.5–12 K, nominal 10 | reported |
+| `loop_panel_joint_conductance` | 7,000–15,000 W/m²K (equipment-side proxy) | reported |
+| `joint_contact_fraction` | 0.05–0.15 of panel area | assumed |
+| `panel_fin_efficiency` | 0.75–0.9, nominal 0.9 | reported |
+| `dry_bolted_joint_conductance` | 250 W/m²K | reported |
+| **Other** | | |
+| `near_worst_fraction` | 0.75 | assumed |
+| `coolant_inlet_temperature` | 45 °C (ground NVL72 rack; not used yet) | claimed |
+
+## Layout
+
 ```
-
-Every input comes from `inputs.toml`, and the script stops with a message if one is missing. It prints the absorbed heat, the operating limit and the net heat rejected at it, then for each load case the radiator temperature needed, the margin to the limit, OK/FAIL, and the breakeven F: the Earth view factor at which that load puts the radiator exactly at its limit. 
-Chip -> coolant temperature drop per GPU (die -> lid TIM1, lid -> cold plate TIM2, cold plate -> coolant):
-
-```sh
-.venv/bin/python -m orbital_thermal.chain
+inputs.toml              every model input, with status and source
+src/orbital_thermal/
+  radiator.py            input loading, radiator balance, absorbed flux
+  chain.py               chip -> coolant stage drops
+  system.py              full stack, cases, panel area for the chip limit
+  w_sweep.py             headline W-per-GPU chart
+  tim2_sweep.py          TIM2 sweep chart
+  plot_style.py          shared chart colors and styling
+tests/                   pytest tests
+outputs/                 generated charts (git-ignored)
 ```
-
-Full chip -> space stack (chain + coolant loop rise + loop -> panel joint + panel fin efficiency), best / nominal / near-worst / worst plus a dry bolted loop → panel joint (250 W/m²K, rest nominal), per load case. The load sets the per-GPU power: `load = gpu_count × W + non_gpu_overhead`, so 175 / 210 / 250 kW is 2300 / 2786 / 3342 W per GPU:
-
-```sh
-.venv/bin/python -m orbital_thermal.system
-```
-
-TIM2 sweep over `tim2_resistance` (min to max), per load case: chip temperature with the claimed panel, and panel area needed to hold the chip at `max_chip_temperature`. It uses the full stack; each panel shows a band from every other swept input at its best end to every one at its worst end, with a line at their midpoints. Writes `outputs/tim2_sweep.png`:
-
-```sh
-.venv/bin/python -m orbital_thermal.tim2_sweep
-```
-
-Run tests with `.venv/bin/python -m pytest`.

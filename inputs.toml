@@ -9,13 +9,15 @@ note = "panel area, assumed both faces radiate"
 value = 2
 unit = "-"
 status = "reported"
-source = "ICEF: knife-edge panel leaves both faces free to radiate (160 m2 panel = 320 m2 radiating surface)"
+source = "https://icef.go.jp/wp-content/themes/icef_new/pdf/roadmap/2026/ICEF%20SBDC%20Roadmap%20Ch1.3%20Cooling%20Nov%202026.pdf"
+note = "ICEF Ch 1.3, AI1 section: knife-edge attitude, 'leaving both of its faces free to radiate to deep space' (160 m2 panel = 320 m2 radiating surface)"
 
 [radiator_emissivity]
 value = 0.85
 unit = "-"
-status = "assumed"
-source = "no reference yet"
+status = "reported"
+source = "https://icef.go.jp/wp-content/themes/icef_new/pdf/roadmap/2026/ICEF%20SBDC%20Roadmap%20Ch1.3%20Cooling%20Nov%202026.pdf"
+note = "ICEF Ch 1.3 §B.ii: radiator coatings ε ≈ 0.85-0.90; 0.85 is the low end"
 
 [thermal_design_power]
 value = [175000, 210000, 250000]
@@ -42,35 +44,42 @@ note = "ICEF Ch 1.3 p.1.3-1: HPC chips run 'near 85-95 °C', citing its ref 1 (S
 value = 0.15
 unit = "-"
 status = "reported"
-source = "ICEF: coating solar absorptivity 0.1-0.2"
-note = "midpoint of the ICEF range"
+source = "https://icef.go.jp/wp-content/themes/icef_new/pdf/roadmap/2026/ICEF%20SBDC%20Roadmap%20Ch1.3%20Cooling%20Nov%202026.pdf"
+note = "ICEF Ch 1.3 §B.ii: 'α ≈ 0.1-0.2'; midpoint of the range"
 
 [earth_view_factor]
 value = 0.25
 unit = "-"
-status = "assumed"
-source = "estimate for a knife-edge panel edge-on to Earth in LEO, not sourced"
-note = "F: fraction of each radiating face's view that is Earth (0 to 1)"
+status = "reported"
+source = [
+  "http://www.thermalradiation.net/sectionb/B-42.html",
+  "https://docs.fcc.gov/public/attachments/DA-26-1273A1.pdf",
+]
+note = "F: fraction of each radiating face's view that is Earth (0 to 1). Howell B-42 (planar element to sphere, plane intersects sphere): vertical panel in Starmind's sun-synchronous shell (FCC DA 26-1273: '565-585 km, 97.7° inclination') gives F = 0.252-0.255; 0.25 is rounded"
 
 [earth_ir_flux]
 value = 240
 unit = "W/m2"
 status = "reported"
-source = "google"
+source = "NASA CERES energy budget: 'total outgoing infrared radiation 240'"
 note = "Earth's emitted IR"
 
 [solar_constant]
 value = 1361
 unit = "W/m2"
 status = "reported"
-source = "google"
+source = "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+note = "NASA Earth fact sheet: 'Solar irradiance 1361.0'"
 
 [earth_albedo]
 value = 0.30
 unit = "-"
 status = "reported"
-source = "google"
-note = "fraction of sunlight reflected off Earth"
+source = [
+  "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+  "NASA CERES energy budget",
+]
+note = "fraction of sunlight reflected off Earth. Rounded: fact sheet Bond albedo 0.294; CERES 99/340 ≈ 0.29"
 
 [gpu_tdp]
 value = 2300
@@ -90,11 +99,11 @@ source = [
 note = "NVIDIA dev blog, 1 Dec 2026: Kyber Galaxy (space version) combines 72 Rubin GPUs + 36 Vera CPUs. NVIDIA press release, 24 Aug 2026: planned first-gen Starmind satellite based on an optimized Vera Rubin NVL72"
 
 [non_gpu_overhead]
-value = 9400
+value = 52320
 unit = "W"
-status = "assumed"
-source = "derived: 175 kW Starmind average - gpu_count x gpu_tdp (72 x 2300 W = 165.6 kW)"
-note = "CPUs + switches; held fixed across load cases, so radiator load = gpu_count x W per GPU + this"
+status = "claimed"
+source = "https://lenovopress.lenovo.com/lp2527-lenovo-nvidia-vera-rubin-nvl72"
+note = "Lenovo LP2527 (Vera Rubin NVL72): rack TDP up to 227 kW at MaxP (187 kW at MaxQ), Rubin GPUs at 2300 W, 'heat-capture ratio of approximately 96% to liquid and 4% to air'. Liquid share 227 x 0.96 = 217.92 kW, minus 72 x 2.3 = 165.6 kW of GPUs = 52.32 kW. The 4% to air (fans etc.) is dropped as it has no space counterpart. Still a ground rack; NVIDIA has not published the space split. Held fixed across load cases, so radiator load = gpu_count x W per GPU + this"
 
 [coolant_inlet_temperature]
 value = 45
@@ -117,9 +126,9 @@ source = "https://www.techpowerup.com/gpu-specs/rubin-gpu.c4425"
 [tim1_resistance]
 value = { min = 2, max = 15 }
 unit = "mm2-K/W"
-status = "assumed"
-source = "sweep range"
-note = "area-specific resistance, applied over die_area"
+status = "claimed"
+source = ["https://www.arieca.com/ext-product-portfolio/", "Arieca ULT-846 datasheet", "Frore p.2"]
+note = "area-specific resistance, applied over die_area. Arieca EXT 2-15; ULT-846 (TIM1 part) 3.5-7; Frore's H200 stack ≈ 4"
 
 # 2. lid -> cold plate (TIM2)
 [lid_contact_area]
@@ -129,19 +138,22 @@ status = "assumed"
 source = "estimate of GPU lid / cold plate contact area, not sourced"
 
 [tim2_resistance]
-value = { min = 0.05, max = 2.0 }
+value = { min = 0.04, max = 1.84 }
 unit = "K-cm2/W"
-status = "assumed"
-source = "sweep range: 0.05 (high-end GPU TIM2) to 2 (spacecraft gap pads). NASA SOA Table 7-7, best pad CV-2946 ≈ 1.84 K·cm²/W"
-note = "area-specific resistance, applied over lid_contact_area"
+status = "claimed"
+source = [
+  "https://www.nasa.gov/wp-content/uploads/2026/05/7-soa-thermal-2026-final.pdf",
+  "https://www.solstice.com/us/en/products/advanced-semiconductor-materials/thermal-management/phase-change-materials/ptm7950",
+]
+note = "area-specific resistance, applied over lid_contact_area. Best end: PTM7950 0.040 °C·cm²/W (ASTM D5470, 40 psi), the TIM2 Frore models (claimed). Worst end: NASA SOA Table 7-7, best spacecraft pad CV-2946 3.5 W/in²·°C ≈ 1.84 K·cm²/W (reported)"
 
 # 3. cold plate -> coolant
 [cold_plate_resistance]
-value = { min = 0.008, max = 0.025 }
+value = { min = 0.006, max = 0.035, nominal = 0.013 }
 unit = "K/W"
-status = "assumed"
-source = "sweep range"
-note = "cold plate base + convection to coolant, per GPU"
+status = "claimed"
+source = ["https://tonecooling.com/nvidia-gb300-nvl72-liquid-cold-plate/", "ATS cold plate catalogue"]
+note = "cold plate base + convection to coolant, per GPU. 0.013 tested (ToneCooling GB300: 0.0130-0.0133 °C/W at ~1,067 W, 1.7 L/min); catalogue range 0.006-0.035"
 
 # --- Coolant -> space (whole radiator) ---
 
@@ -149,15 +161,15 @@ note = "cold plate base + convection to coolant, per GPU"
 value = { min = 7.5, max = 12, nominal = 10 }
 unit = "K"
 status = "reported"
-source = "OCP: 7.5-12 °C rise, 1.5 L/min per kW at 10 K"
-note = "10 K is the standard sizing point (~1.5 L/min per kW of water-glycol). Terrestrial, secondary guide. Cold plates (in parallel) see the radiator outlet, the coldest coolant; the panel sees the loop mean"
+source = "https://www.opencompute.org/documents/oai-system-liquid-cooling-guidelines-in-ocp-template-mar-3-2023-update-pdf"
+note = "OCP OAI guidelines p.7: 7.5-12 °C rise, 10 °C typical (1.5 L/min per kW). 10 K is the standard sizing point (~1.5 L/min per kW of water-glycol). Terrestrial, secondary guide. Cold plates (in parallel) see the radiator outlet, the coldest coolant; the panel sees the loop mean"
 
 [loop_panel_joint_conductance]
 value = { min = 7000, max = 15000 }
 unit = "W/m2-K"
 status = "reported"
-source = "ESA-type loop heat pipe radiator test (ICES paper)"
-note = "heat pipe / saddle contact, coolant -> panel root, over joint_contact_fraction of the panel area"
+source = "ICES-2016-20 (ESA-type loop heat pipe radiator test): 7,000 / 15,000 W/m2-K"
+note = "equipment-side proxy for the loop -> panel joint. Heat pipe / saddle contact, coolant -> panel root, over joint_contact_fraction of the panel area"
 
 [joint_contact_fraction]
 value = { min = 0.05, max = 0.15 }
@@ -170,8 +182,12 @@ note = "joint contact area = this fraction x panel area"
 value = { min = 0.75, max = 0.9, nominal = 0.9 }
 unit = "-"
 status = "reported"
-source = "AIAA: 0.9 typical for Japanese spacecraft; NASA 1973 study used 0.90; NASA TFAWS: 'high efficiency' = above ~0.75"
-note = "0.9 is the common design target. Panel cools away from the coolant tubes; it radiates as if this fraction of it were at root temperature"
+source = [
+  "https://doi.org/10.2514/1.A35030",
+  "https://tfaws.nasa.gov/wp-content/uploads/TFAWS19-AT-14.pdf",
+  "https://ntrs.nasa.gov/api/citations/19730005223/downloads/19730005223.pdf",
+]
+note = "Iwata et al. 2021 (J. Spacecraft and Rockets): '0.9 or higher'; TFAWS19-AT-14 (Jorski, Boeing): 'η > ~0.75'; GE Long Life High Reliability Thermal Control Systems Study (Aug 1972, NASA-CR-123956): 'Radiator emissivity was 0.83 with an effectiveness of 0.90'. 0.9 is the common design target. Panel cools away from the coolant tubes; it radiates as if this fraction of it were at root temperature"
 
 # --- Cases ---
 

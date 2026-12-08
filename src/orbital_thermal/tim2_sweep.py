@@ -20,7 +20,8 @@ from orbital_thermal.radiator import load_inputs
 
 OUT = "outputs/tim2_sweep.png"
 AREA_TOP = 1e5  # m2, top of the area chart; infeasible points are drawn up to it
-NOMINAL_LABELS = {"coolant_loop_temperature_rise": "coolant ΔT {:g} K", "panel_fin_efficiency": "η {:g}"}
+NOMINAL_LABELS = {"cold_plate_resistance": "cold plate {:g} K/W", "coolant_loop_temperature_rise": "coolant ΔT {:g} K",
+                  "panel_fin_efficiency": "η {:g}"}
 
 
 def sweep(inp, r_tim2):
@@ -58,7 +59,6 @@ def plot(inp, r, res):
                               textcoords="offset points", ha="right", color=INK_2, fontsize=9)
         axes[1, col].set_xlabel("TIM2 resistance (K·cm²/W)", color=INK_2)
 
-    axes[0, 0].set_ylim(bottom=t_max - 15)
     axes[1, 0].set_yscale("log")
     axes[1, 0].set_ylim(50, AREA_TOP)
     axes[0, 0].set_ylabel(f"Chip temperature with {a_claim:g} m² panel (°C)", color=INK_2)
@@ -71,9 +71,9 @@ def plot(inp, r, res):
         f"TIM2 sweep, full chip → space stack, load = {inp['gpu_count']:g} GPUs × W per GPU + "
         f"{inp['non_gpu_overhead'] / 1e3:g} kW overhead, F = {inp['earth_view_factor']:g}\n"
         + textwrap.fill(f"band: all best (lower edge) to all worst (upper edge) of {others}", 160) + "\n"
-        f"thick line: nominal ({nominals}; midpoints elsewhere); "
-        f"dashed: near-worst ({inp['near_worst_fraction']:g} of the way to worst); "
-        f"area band drawn to the top where the chip limit cannot be met",
+        + textwrap.fill(f"thick line: nominal ({nominals}; midpoints elsewhere); "
+                        f"dashed: near-worst ({inp['near_worst_fraction']:g} of the way to worst); "
+                        f"area band drawn to the top where the chip limit cannot be met", 160),
         x=0.01, ha="left", color=INK, fontsize=10,
     )
     save(fig, OUT)
