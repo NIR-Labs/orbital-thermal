@@ -1,0 +1,190 @@
+[radiator_area]
+value = 160
+unit = "m2"
+status = "claimed"
+source = "https://www.spacex.com/spacexai/starmind"
+note = "panel area, assumed both faces radiate"
+
+[radiator_sides]
+value = 2
+unit = "-"
+status = "reported"
+source = "ICEF: knife-edge panel leaves both faces free to radiate (160 m2 panel = 320 m2 radiating surface)"
+
+[radiator_emissivity]
+value = 0.85
+unit = "-"
+status = "assumed"
+source = "no reference yet"
+
+[thermal_design_power]
+value = [175000, 210000, 250000]
+unit = "W"
+status = "claimed"
+source = "https://www.spacex.com/spacexai/starmind"
+note = "Starmind load cases; 175 kW is the average"
+
+[max_chip_temperature]
+value = 95
+unit = "degC"
+status = "assumed"
+source = "https://www.tomshardware.com/pc-components/liquid-cooling/frore-claims-its-liquidjet-can-drop-nvidia-rubin-gpu-temperatures-by-10-c-can-also-boost-performance-by-15-percent-as-hyperscalers-eye-using-delidded-gpus-in-production-environments"
+note = "not a Rubin spec: NVIDIA publishes no max chip temperature"
+
+[reference_chip_temperature]
+value = 85
+unit = "degC"
+status = "reported"
+source = "https://icef.go.jp/wp-content/themes/icef_new/pdf/roadmap/2026/ICEF%20SBDC%20Roadmap%20Ch1.3%20Cooling%20Nov%202026.pdf"
+note = "ICEF Ch 1.3 p.1.3-1: HPC chips run 'near 85-95 °C', citing its ref 1 (Space-CIM, arXiv 2606.05741). Second chip limit on the W-per-GPU sweep"
+
+[solar_absorptivity]
+value = 0.15
+unit = "-"
+status = "reported"
+source = "ICEF: coating solar absorptivity 0.1-0.2"
+note = "midpoint of the ICEF range"
+
+[earth_view_factor]
+value = 0.25
+unit = "-"
+status = "assumed"
+source = "estimate for a knife-edge panel edge-on to Earth in LEO, not sourced"
+note = "F: fraction of each radiating face's view that is Earth (0 to 1)"
+
+[earth_ir_flux]
+value = 240
+unit = "W/m2"
+status = "reported"
+source = "google"
+note = "Earth's emitted IR"
+
+[solar_constant]
+value = 1361
+unit = "W/m2"
+status = "reported"
+source = "google"
+
+[earth_albedo]
+value = 0.30
+unit = "-"
+status = "reported"
+source = "google"
+note = "fraction of sunlight reflected off Earth"
+
+[gpu_tdp]
+value = 2300
+unit = "W"
+status = "reported"
+source = "https://www.techpowerup.com/gpu-specs/rubin-gpu.c4425"
+note = "NVIDIA Rubin GPU, per GPU. NVIDIA's spec table gives it no SKU number; 'R200' is a Frore / press nickname"
+
+[gpu_count]
+value = 72
+unit = "-"
+status = "claimed"
+source = [
+  "https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents",
+  "https://investor.nvidia.com/news/press-release-details/2026/SpaceXAI-Adopts-NVIDIA-Vera-CPU-to-Accelerate-Agentic-AI-at-Massive-Scale/",
+]
+note = "NVIDIA dev blog, 1 Dec 2026: Kyber Galaxy (space version) combines 72 Rubin GPUs + 36 Vera CPUs. NVIDIA press release, 24 Aug 2026: planned first-gen Starmind satellite based on an optimized Vera Rubin NVL72"
+
+[non_gpu_overhead]
+value = 9400
+unit = "W"
+status = "assumed"
+source = "derived: 175 kW Starmind average - gpu_count x gpu_tdp (72 x 2300 W = 165.6 kW)"
+note = "CPUs + switches; held fixed across load cases, so radiator load = gpu_count x W per GPU + this"
+
+[coolant_inlet_temperature]
+value = 45
+unit = "degC"
+status = "claimed"
+source = "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/"
+note = "'Inlet Temp 45°C' in the rack-level NVL72 Specs table. Ground rack, not space; also quoted by Frore. Not used by the model yet"
+
+# --- Chip -> coolant chain (per GPU, carries the per-GPU share of the load) ---
+# Shape: liquid cooling loops carry heat from cold plates on each compute and NVLink Switch blade
+# to the satellite's radiators. NVIDIA dev blog, 1 Dec 2026: https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents
+
+# 1. die -> lid (TIM1)
+[die_area]
+value = 1456
+unit = "mm2"
+status = "reported"
+source = "https://www.techpowerup.com/gpu-specs/rubin-gpu.c4425"
+
+[tim1_resistance]
+value = { min = 2, max = 15 }
+unit = "mm2-K/W"
+status = "assumed"
+source = "sweep range"
+note = "area-specific resistance, applied over die_area"
+
+# 2. lid -> cold plate (TIM2)
+[lid_contact_area]
+value = 50
+unit = "cm2"
+status = "assumed"
+source = "estimate of GPU lid / cold plate contact area, not sourced"
+
+[tim2_resistance]
+value = { min = 0.05, max = 2.0 }
+unit = "K-cm2/W"
+status = "assumed"
+source = "sweep range: 0.05 (high-end GPU TIM2) to 2 (spacecraft gap pads). NASA SOA Table 7-7, best pad CV-2946 ≈ 1.84 K·cm²/W"
+note = "area-specific resistance, applied over lid_contact_area"
+
+# 3. cold plate -> coolant
+[cold_plate_resistance]
+value = { min = 0.008, max = 0.025 }
+unit = "K/W"
+status = "assumed"
+source = "sweep range"
+note = "cold plate base + convection to coolant, per GPU"
+
+# --- Coolant -> space (whole radiator) ---
+
+[coolant_loop_temperature_rise]
+value = { min = 7.5, max = 12, nominal = 10 }
+unit = "K"
+status = "reported"
+source = "OCP: 7.5-12 °C rise, 1.5 L/min per kW at 10 K"
+note = "10 K is the standard sizing point (~1.5 L/min per kW of water-glycol). Terrestrial, secondary guide. Cold plates (in parallel) see the radiator outlet, the coldest coolant; the panel sees the loop mean"
+
+[loop_panel_joint_conductance]
+value = { min = 7000, max = 15000 }
+unit = "W/m2-K"
+status = "reported"
+source = "ESA-type loop heat pipe radiator test (ICES paper)"
+note = "heat pipe / saddle contact, coolant -> panel root, over joint_contact_fraction of the panel area"
+
+[joint_contact_fraction]
+value = { min = 0.05, max = 0.15 }
+unit = "-"
+status = "assumed"
+source = "placeholder: saddle width / heat-pipe pitch (e.g. 2-4 cm saddles at 0.25 m pitch), not sourced"
+note = "joint contact area = this fraction x panel area"
+
+[panel_fin_efficiency]
+value = { min = 0.75, max = 0.9, nominal = 0.9 }
+unit = "-"
+status = "reported"
+source = "AIAA: 0.9 typical for Japanese spacecraft; NASA 1973 study used 0.90; NASA TFAWS: 'high efficiency' = above ~0.75"
+note = "0.9 is the common design target. Panel cools away from the coolant tubes; it radiates as if this fraction of it were at root temperature"
+
+# --- Cases ---
+
+[dry_bolted_joint_conductance]
+value = 250
+unit = "W/m2-K"
+status = "reported"
+source = "https://ntrs.nasa.gov/api/citations/20230013900/downloads/NASA%20Thermal%20Control%20Engineering%20Guidebook%20v4.pdf"
+note = "separate case: dry bolted loop -> panel joint replaces loop_panel_joint_conductance; every other input at nominal"
+
+[near_worst_fraction]
+value = 0.75
+unit = "-"
+status = "assumed"
+source = "modeling choice"
+note = "near-worst preset: every swept input this far from its best end toward its worst end"
