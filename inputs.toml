@@ -47,6 +47,20 @@ status = "reported"
 source = "https://icef.go.jp/wp-content/themes/icef_new/pdf/roadmap/2026/ICEF%20SBDC%20Roadmap%20Ch1.3%20Cooling%20Nov%202026.pdf"
 note = "ICEF Ch 1.3 §B.ii: 'α ≈ 0.1-0.2'; midpoint of the range"
 
+[solar_absorptivity_eol_delta]
+value = { min = 0.003, max = 0.07 }
+unit = "-"
+status = "reported"
+source = "https://ntrs.nasa.gov/api/citations/20080018585/downloads/20080018585.pdf, https://ntrs.nasa.gov/api/citations/20080031037/downloads/20080031037.pdf"
+note = "End-of-life rise in α, added to solar_absorptivity. min (clean): NASA/TM-2008-215173 Table 4, AZ-93 on MISSE 1&2, 3.956 years on ISS, 'Pre flight solar absorptance 0.156', 'Δα post flight 0.001-0.003'. max (contaminated): Finckenor, MISSE thermal control materials, Z-93P (same ZnO/potassium silicate family) on POSA-I, 18 months on Mir with ~5,000 Å silicone contamination, 'solar absorptance increased from 0.16 to 0.23'"
+
+[radiator_emissivity_eol_factor]
+value = 0.998
+unit = "-"
+status = "reported"
+source = "https://ntrs.nasa.gov/api/citations/20080018585/downloads/20080018585.pdf"
+note = "End-of-life multiplier on radiator_emissivity. NASA/TM-2008-215173 Table 4, AZ-93: 'Pre flight emittance 0.906', 'Post flight emittance 0.904' → 0.904 / 0.906 = 0.998. Those emittances are from the OPM column (237 days on Mir); the table gives none for the 3.956-year MISSE samples, which showed 'no measurable change in optical properties'. ICEF's '+40 % area after 5 years' (IEEE Spectrum, A. Cavalier, ABI Research) is not used: his own model, inputs unpublished"
+
 [earth_view_factor]
 value = 0.25
 unit = "-"

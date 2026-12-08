@@ -41,3 +41,15 @@ def test_max_w_per_gpu_puts_chip_at_limit():
         w = w_sweep.max_w_per_gpu(INP, v, t)
         assert 0 < w < INP["gpu_tdp"]
         assert abs(w_sweep.chip_at(INP, w, v) - t) < 1e-6
+
+
+def test_end_of_life_only_ages_coating_and_costs_power():
+    nominal = system.case_values(INP, "nominal")
+    t = INP["max_chip_temperature"]
+    w = {"launch": w_sweep.max_w_per_gpu(INP, nominal, t)}
+    for coating in system.EOL_COATINGS:
+        aged = system.end_of_life(INP, nominal, coating)
+        assert aged.keys() - nominal.keys() == {"solar_absorptivity", "radiator_emissivity"}
+        assert aged["radiator_emissivity"] < INP["radiator_emissivity"]
+        w[coating] = w_sweep.max_w_per_gpu(INP, aged, t)
+    assert w["launch"] > w["clean"] > w["contaminated"] > 0

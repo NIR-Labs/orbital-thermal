@@ -115,6 +115,18 @@ def main():
     for c in res:
         print(f"{c:<18}" + "".join(
             f"{res[c][t]:>10,.0f} W ({system.total_load(inp, res[c][t]) / 1e3:>6.1f} kW)" for t in limits))
+
+    print(f"\nEnd of life (panel coating aged; ε × {inp['radiator_emissivity_eol_factor']:g}, "
+          f"α {inp['solar_absorptivity']:g} + Δα)")
+    print(f"{'case':<18}{'coating':<22}" + "".join(f"{f'at {t:g} °C':>12}" for t in limits))
+    eol = {c: cases[c] for c in ("best", "nominal", system.DRY_JOINT)}
+    for c, v in eol.items():
+        rows = [("launch day", res[c])] + [
+            (f"{coat} (Δα {inp['solar_absorptivity_eol_delta'][end]:g})",
+             {t: max_w_per_gpu(inp, system.end_of_life(inp, v, coat), t) for t in limits})
+            for coat, end in system.EOL_COATINGS.items()]
+        for label, r in rows:
+            print(f"{c:<18}{label:<22}" + "".join(f"{r[t]:>10,.0f} W" for t in limits))
     plot(inp, cases, res)
 
 

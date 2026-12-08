@@ -22,6 +22,23 @@ Max power per GPU with the 160 m² panel, from the current `inputs.toml`
 A Rubin GPU is 2,300 W. No case runs it at full power within 95 °C: the best case reaches 87 %
 of it, nominal about half.
 
+**End of life** barely moves this. Aging the panel coating with measured low-Earth-orbit data
+(`end_of_life` in `system.py`) costs 0.3 % for a clean coating and 1.6 % for a silicone-contaminated one:
+
+| case, chip ≤ 95 °C | launch day | EOL, clean (Δα 0.003) | EOL, contaminated (Δα 0.07) | ICEF's +40 % area (comparison only) |
+|---|---|---|---|---|
+| best | 1,994 W | 1,988 W | 1,965 W | 1,321 W |
+| nominal | 1,132 W | 1,129 W | 1,114 W | 812 W |
+| dry bolted joint | 761 W | 759 W | 746 W | 447 W |
+
+The panel is edge-on to the Sun, so α only touches the sunlight Earth reflects onto it, and the
+measured emittance loss is 0.2 %. ICEF's "+40 % area after 5 years" is not an input: it comes from
+an [IEEE Spectrum piece](https://spectrum.ieee.org/orbital-data-centers-heat) by an ABI Research
+analyst, whose own model has an emissivity loss that flight data doesn't show and whose inputs are
+unpublished. ICEF itself says the estimate is "based on studies of conventional spacecraft, not from SBDCs".
+End of life would cost much more if the faces saw direct sun (for example, while the satellite turns
+for a debris-avoidance manoeuvre), which is not modeled yet.
+
 ## Quick start
 
 ```sh
@@ -75,13 +92,14 @@ sees the loop mean.
 - **nominal**: the given nominal, or the midpoint where there is none
 - **near-worst**: every swept input 75 % of the way from best to worst (`near_worst_fraction`)
 - **dry bolted joint**: loop → panel joint at 250 W/m²K (NASA guidebook) instead of the heat-pipe saddle contact, the rest nominal
+- **end of life** (on top of any case): α + `solar_absorptivity_eol_delta` (clean or contaminated end), ε × `radiator_emissivity_eol_factor`
 
 ICEF's cooling chapter assumes the radiator runs a fixed 8 K below the chip. This model works out
 that drop from the chain instead.
 
 **Not modeled yet:** a sink temperature above deep space, direct sunlight on the faces (zero for a
-panel kept edge-on to the Sun, which NVIDIA says is how customers generally fly them), and
-eclipse or cold cases.
+panel kept edge-on to the Sun, which NVIDIA says is how customers generally fly them, but not
+while the satellite turns, e.g. for debris avoidance), and eclipse or cold cases.
 
 ## Inputs
 
@@ -110,6 +128,8 @@ Every number lives in `inputs.toml`, one table per input:
 | `radiator_sides` | 2 (ICEF: knife-edge, both faces radiate) | reported |
 | `radiator_emissivity` | 0.85 (low end of ICEF's 0.85–0.90) | reported |
 | `solar_absorptivity` | 0.15 (ICEF range 0.1–0.2) | reported |
+| `solar_absorptivity_eol_delta` | +0.003 (AZ-93, ~4 years on ISS) – +0.07 (Z-93P, silicone-contaminated) | reported |
+| `radiator_emissivity_eol_factor` | 0.998 (AZ-93: 0.906 → 0.904) | reported |
 | `earth_view_factor` | 0.25 (rounded; Howell B-42 at 565–585 km gives 0.252–0.255) | reported |
 | `earth_ir_flux` | 240 W/m² (NASA CERES) | reported |
 | `solar_constant` | 1,361 W/m² (NASA Earth fact sheet) | reported |

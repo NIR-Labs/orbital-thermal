@@ -15,6 +15,9 @@ resistance is referenced to that inlet (so the warming inside the plate is in R_
 Every swept input is a {min, max} range (optionally with a nominal). Cases: all-best,
 all-nominal (midpoint where no nominal is given), near-worst (near_worst_fraction of the way
 from best to worst), all-worst, and a dry bolted loop -> panel joint with the rest at nominal.
+
+End of life (end_of_life) ages the panel coating on top of any case: alpha + delta (clean or
+contaminated end of the measured range) and eps x factor. Case values override inputs.toml.
 """
 
 import numpy as np
@@ -34,8 +37,10 @@ SWEPT = {
 }
 CASES = ("best", "nominal", "near-worst", "worst")
 DRY_JOINT = "dry bolted joint"
+EOL_COATINGS = {"clean": "min", "contaminated": "max"}  # coating -> end of the delta-alpha range
 REQUIRED = sorted(set(chain.REQUIRED + radiator.REQUIRED + list(SWEPT)
-                      + ["near_worst_fraction", "gpu_count", "non_gpu_overhead", "dry_bolted_joint_conductance"]))
+                      + ["near_worst_fraction", "gpu_count", "non_gpu_overhead", "dry_bolted_joint_conductance",
+                         "solar_absorptivity_eol_delta", "radiator_emissivity_eol_factor"]))
 
 
 def total_load(inp, w_gpu):
@@ -70,6 +75,13 @@ def all_cases(inp):
     return cases
 
 
+def end_of_life(inp, v, coating):
+    """Case values v with an end-of-life panel coating ("clean" or "contaminated")."""
+    delta = inp["solar_absorptivity_eol_delta"][EOL_COATINGS[coating]]
+    return v | {"solar_absorptivity": inp["solar_absorptivity"] + delta,
+                "radiator_emissivity": inp["radiator_emissivity"] * inp["radiator_emissivity_eol_factor"]}
+
+
 def chain_drop(inp, load, v):
     """Chip -> coolant drop in K for one GPU at its share of the radiator load."""
     return sum(chain.stage_drops(gpu_power(inp, load), inp["die_area"], v["tim1_resistance"],
@@ -83,8 +95,9 @@ def joint_drop(load, v, panel_area):
 
 def temperature_stack(inp, load, v):
     """{label: °C} from panel root up to chip, with the claimed panel area."""
-    eff_emissivity = v["panel_fin_efficiency"] * inp["radiator_emissivity"]
-    t_root = radiator_temperature(load, inp["radiator_area"], inp["radiator_sides"], eff_emissivity, q_in(inp)) - C_TO_K
+    p = inp | v
+    eff_emissivity = v["panel_fin_efficiency"] * p["radiator_emissivity"]
+    t_root = radiator_temperature(load, inp["radiator_area"], inp["radiator_sides"], eff_emissivity, q_in(p)) - C_TO_K
     t_mean = t_root + joint_drop(load, v, inp["radiator_area"])
     t_in = t_mean - v["coolant_loop_temperature_rise"] / 2
     return {
@@ -114,8 +127,9 @@ def area_for_chip_limit(inp, load, v, lo=1.0, hi=1e7, iterations=100):
     """
     t_coolant_mean = (inp["max_chip_temperature"] - chain_drop(inp, load, v)
                       + v["coolant_loop_temperature_rise"] / 2 + C_TO_K)
-    eff_emissivity = v["panel_fin_efficiency"] * inp["radiator_emissivity"]
-    flux = q_in(inp)
+    p = inp | v
+    eff_emissivity = v["panel_fin_efficiency"] * p["radiator_emissivity"]
+    flux = q_in(p)
 
     def excess(area):
         t_root = t_coolant_mean - joint_drop(load, v, area)
