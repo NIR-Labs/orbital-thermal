@@ -13,13 +13,13 @@ Max power per GPU with the 160 m² panel, from the current `inputs.toml`
 
 | case | chip ≤ 95 °C | chip ≤ 85 °C |
 |---|---|---|
-| best | 2,092 W | 1,829 W |
-| nominal | 1,194 W | 1,062 W |
-| near-worst | 783 W | 692 W |
-| worst | 630 W | 555 W |
-| dry bolted joint | 839 W | 737 W |
+| best | 1,994 W | 1,729 W |
+| nominal | 1,132 W | 998 W |
+| near-worst | 732 W | 639 W |
+| worst | 583 W | 507 W |
+| dry bolted joint | 761 W | 659 W |
 
-A Rubin GPU is 2,300 W. No case runs it at full power within 95 °C: the best case reaches 91 %
+A Rubin GPU is 2,300 W. No case runs it at full power within 95 °C: the best case reaches 87 %
 of it, nominal about half.
 
 ## Quick start
@@ -49,10 +49,10 @@ Run each one as `.venv/bin/python -m orbital_thermal.<script>`.
 ## Model
 
 **Load.** The radiator load and the GPU power are tied:
-`Q = gpu_count × W_per_GPU + non_gpu_overhead` (72 × W + 52.3 kW for everything that isn't a GPU:
-the liquid-cooled share of Lenovo's ground NVL72 rack, without the 4 % that goes to air). The
-175 / 210 / 250 kW load cases are 1,704 / 2,190 / 2,746 W per GPU; 72 Rubins at their full
-2,300 W make 217.9 kW.
+`Q = gpu_count × W_per_GPU + non_gpu_overhead` (72 × W + 61.4 kW for everything that isn't a GPU,
+from Lenovo's ground NVL72 rack; its air-cooled components still need the radiator in space). The
+175 / 210 / 250 kW load cases are 1,578 / 2,064 / 2,619 W per GPU; 72 Rubins at their full
+2,300 W make 227 kW.
 
 **Stack**, from space up to the chip:
 
@@ -101,7 +101,7 @@ Every number lives in `inputs.toml`, one table per input:
 | `thermal_design_power` | 175 (average) / 210 / 250 kW | claimed |
 | `gpu_count` | 72 | claimed |
 | `gpu_tdp` | 2,300 W per Rubin GPU | reported |
-| `non_gpu_overhead` | 52.3 kW (Lenovo NVL72: 227 kW × 96 % to liquid − 72 × 2,300 W) | claimed |
+| `non_gpu_overhead` | 61.4 kW (Lenovo NVL72: 227 kW − 72 × 2,300 W) | claimed |
 | **Chip limits** | | |
 | `max_chip_temperature` | 95 °C (Frore; NVIDIA publishes none) | assumed |
 | `reference_chip_temperature` | 85 °C (ICEF: HPC chips run near 85–95 °C) | reported |

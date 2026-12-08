@@ -2,7 +2,7 @@
 value = 160
 unit = "m2"
 status = "claimed"
-source = "https://www.spacex.com/spacexai/starmind"
+source = "https://www.spacex.com/spacexsi/starmind"
 note = "panel area, assumed both faces radiate"
 
 [radiator_sides]
@@ -23,7 +23,7 @@ note = "ICEF Ch 1.3 §B.ii: radiator coatings ε ≈ 0.85-0.90; 0.85 is the low 
 value = [175000, 210000, 250000]
 unit = "W"
 status = "claimed"
-source = "https://www.spacex.com/spacexai/starmind"
+source = "https://www.spacex.com/spacexsi/starmind"
 note = "Starmind load cases; 175 kW is the average"
 
 [max_chip_temperature]
@@ -61,8 +61,8 @@ note = "F: fraction of each radiating face's view that is Earth (0 to 1). Howell
 value = 240
 unit = "W/m2"
 status = "reported"
-source = "NASA CERES energy budget: 'total outgoing infrared radiation 240'"
-note = "Earth's emitted IR"
+source = "https://ceres.larc.nasa.gov/images/Earth_Energy_Budget_Diagram_Litho_Handout.pdf"
+note = "Earth's emitted IR. NASA CERES energy budget diagram: 'total outgoing infrared radiation 240'"
 
 [solar_constant]
 value = 1361
@@ -77,9 +77,9 @@ unit = "-"
 status = "reported"
 source = [
   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
-  "NASA CERES energy budget",
+  "https://ceres.larc.nasa.gov/images/Earth_Energy_Budget_Diagram_Litho_Handout.pdf",
 ]
-note = "fraction of sunlight reflected off Earth. Rounded: fact sheet Bond albedo 0.294; CERES 99/340 ≈ 0.29"
+note = "fraction of sunlight reflected off Earth. Rounded: fact sheet Bond albedo 0.294; CERES diagram 'total reflected 99' of 'incoming 340' ≈ 0.29"
 
 [gpu_tdp]
 value = 2300
@@ -99,11 +99,11 @@ source = [
 note = "NVIDIA dev blog, 1 Dec 2026: Kyber Galaxy (space version) combines 72 Rubin GPUs + 36 Vera CPUs. NVIDIA press release, 24 Aug 2026: planned first-gen Starmind satellite based on an optimized Vera Rubin NVL72"
 
 [non_gpu_overhead]
-value = 52320
+value = 61400
 unit = "W"
 status = "claimed"
 source = "https://lenovopress.lenovo.com/lp2527-lenovo-nvidia-vera-rubin-nvl72"
-note = "Lenovo LP2527 (Vera Rubin NVL72): rack TDP up to 227 kW at MaxP (187 kW at MaxQ), Rubin GPUs at 2300 W, 'heat-capture ratio of approximately 96% to liquid and 4% to air'. Liquid share 227 x 0.96 = 217.92 kW, minus 72 x 2.3 = 165.6 kW of GPUs = 52.32 kW. The 4% to air (fans etc.) is dropped as it has no space counterpart. Still a ground rack; NVIDIA has not published the space split. Held fixed across load cases, so radiator load = gpu_count x W per GPU + this"
+note = "Lenovo LP2527 (Vera Rubin NVL72): 'Rack TDP is up to 227 kW at MaxP and 187 kW at MaxQ', Rubin GPUs at 2300 W; 227 - 72 x 2.3 = 61.4 kW. All of it counts: the 4% to air is not fans ('air cooling supports the remaining air-cooled components'), and in space those components still reject heat through the radiator. Ground rack; NVIDIA has not published the space split. Held fixed across load cases, so radiator load = gpu_count x W per GPU + this"
 
 [coolant_inlet_temperature]
 value = 45
@@ -127,8 +127,12 @@ source = "https://www.techpowerup.com/gpu-specs/rubin-gpu.c4425"
 value = { min = 2, max = 15 }
 unit = "mm2-K/W"
 status = "claimed"
-source = ["https://www.arieca.com/ext-product-portfolio/", "Arieca ULT-846 datasheet", "Frore p.2"]
-note = "area-specific resistance, applied over die_area. Arieca EXT 2-15; ULT-846 (TIM1 part) 3.5-7; Frore's H200 stack ≈ 4"
+source = [
+  "https://www.arieca.com/ext-product-portfolio/",
+  "https://www.arieca.com/ult-product-portfolio/",
+  "https://cdn.prod.website-files.com/6387c57559192a648478384e/6aed7f35e0c6bdf582de5621_NVIDIA%20Rubin%20Tokens-Watt%20Technical%20Note%20-%20Frore%20Systems%20V1.1b.pdf",
+]
+note = "area-specific resistance, applied over die_area. Arieca EXT 2-15; ULT-846 (TIM1) '3.5 @ 20 μm, 7 @ 30 μm'; Frore Rubin tokens/watt note (PDF p.3): H200 stack TIM1 0.0049 °C/W on an 814 mm² die ≈ 4"
 
 # 2. lid -> cold plate (TIM2)
 [lid_contact_area]
@@ -152,7 +156,7 @@ note = "area-specific resistance, applied over lid_contact_area. Best end: PTM79
 value = { min = 0.006, max = 0.035, nominal = 0.013 }
 unit = "K/W"
 status = "claimed"
-source = ["https://tonecooling.com/nvidia-gb300-nvl72-liquid-cold-plate/", "ATS cold plate catalogue"]
+source = ["https://tonecooling.com/nvidia-gb300-nvl72-liquid-cold-plate/", "https://www.qats.com/Products/Liquid-Cooling/AI-Chip-Coolers"]
 note = "cold plate base + convection to coolant, per GPU. 0.013 tested (ToneCooling GB300: 0.0130-0.0133 °C/W at ~1,067 W, 1.7 L/min); catalogue range 0.006-0.035"
 
 # --- Coolant -> space (whole radiator) ---
@@ -168,8 +172,8 @@ note = "OCP OAI guidelines p.7: 7.5-12 °C rise, 10 °C typical (1.5 L/min per k
 value = { min = 7000, max = 15000 }
 unit = "W/m2-K"
 status = "reported"
-source = "ICES-2016-20 (ESA-type loop heat pipe radiator test): 7,000 / 15,000 W/m2-K"
-note = "equipment-side proxy for the loop -> panel joint. Heat pipe / saddle contact, coolant -> panel root, over joint_contact_fraction of the panel area"
+source = "https://ttu-ir.tdl.org/server/api/core/bitstreams/0c3c8fef-9dfc-4778-a2be-58d50cbbf702/content"
+note = "ICES-2016-20 (ESA-type loop heat pipe radiator test): 7,000 / 15,000 W/m2-K. Equipment-side proxy for the loop -> panel joint. Heat pipe / saddle contact, coolant -> panel root, over joint_contact_fraction of the panel area"
 
 [joint_contact_fraction]
 value = { min = 0.05, max = 0.15 }
